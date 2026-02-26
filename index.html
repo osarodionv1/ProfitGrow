@@ -3,24 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ProfitGrow - Test Free Trial</title>
+<title>ProfitGrow - Business Tracker</title>
 <style>
-body{ font-family: Arial; text-align:center; background:#0f172a; color:white; padding:20px; }
-.container{ background:#1e293b; padding:20px; border-radius:10px; margin:20px auto; max-width:400px; }
-input{ padding:10px; width:90%; margin:10px 0; border-radius:5px; border:none; }
-button{ padding:10px 20px; border:none; border-radius:5px; background:#22c55e; color:white; cursor:pointer; margin:5px; }
-.advice{ color:yellow; font-weight:bold; margin-top:10px; }
-.tip{ color:#38bdf8; font-style:italic; margin-top:10px; }
-.lock{ color:red; font-weight:bold; margin-top:10px; }
-input.unlock{ width:80%; margin:5px 0; padding:8px; }
-#countdown{ font-weight:bold; color:#facc15; margin-bottom:10px; font-size:18px; }
-#subscriptionBox{ background:#991b1b; display:none; padding:20px; border-radius:10px; margin:20px auto; max-width:400px; }
+body{font-family:Arial;text-align:center;background:#0f172a;color:white;padding:20px;margin:0;}
+#topTimer{font-weight:bold;margin-bottom:10px;font-size:18px;color:#facc15;}
+.container{background:#1e293b;padding:20px;border-radius:10px;margin:20px auto;max-width:400px;display:none;}
+input{padding:10px;width:90%;margin:10px 0;border-radius:5px;border:none;}
+button{padding:10px 20px;border:none;border-radius:5px;background:#22c55e;color:white;cursor:pointer;margin:5px;}
+.advice{color:yellow;font-weight:bold;margin-top:10px;}
+.tip{color:#38bdf8;font-style:italic;margin-top:10px;}
+.lock{color:red;font-weight:bold;margin-top:10px;}
+input.unlock{width:80%;margin:5px 0;padding:8px;}
+#countdown{font-weight:bold;color:#facc15;margin-bottom:10px;font-size:18px;}
+#subscriptionBox{background:#991b1b;padding:20px;border-radius:10px;margin:20px auto;max-width:400px;display:none;}
 </style>
 </head>
 <body>
 
 <h2>ProfitGrow - Business Tracker</h2>
-<p id="trialText">Free Trial Active (50 minutes)</p>
+<p id="topTimer"></p>
 <p id="countdown"></p>
 
 <div class="container" id="app">
@@ -42,10 +43,11 @@ input.unlock{ width:80%; margin:5px 0; padding:8px; }
   <p>Enter Access Code:</p>
   <input type="text" id="codeInput" class="unlock" placeholder="Enter Code">
   <button onclick="unlockApp()">Unlock</button>
+  <p id="premiumStatus"></p>
 </div>
 
 <script>
-// Daily tips
+// ---------------- Daily Tips ----------------
 const tips = [
   "Track every sale, even small ones.",
   "Separate personal money from business money.",
@@ -56,110 +58,95 @@ const tips = [
   "Review profit weekly.",
   "Plan stock based on demand."
 ];
+function getDailyTip(){ return tips[Math.floor(Math.random() * tips.length)]; }
 
-function getDailyTip(){
-  const index = Math.floor(Math.random() * tips.length);
-  return tips[index];
-}
-
-// Profit calculation
+// ---------------- Profit Calculation ----------------
 function calculateProfit(){
-   let revenue = Number(document.getElementById("revenue").value);
-   let expense = Number(document.getElementById("expense").value);
-
-   if(isNaN(revenue) || isNaN(expense)){
-       document.getElementById("result").innerHTML = "Enter valid numbers!";
-       document.getElementById("advice").innerHTML = "";
-       document.getElementById("tip").innerHTML = "";
-       return;
-   }
-
-   let profit = revenue - expense;
-   let displayProfit = profit.toLocaleString();
-
-   document.getElementById("result").innerHTML = "Your Profit: ₦" + displayProfit;
-
-   let adviceText = "";
-   if(profit > 5000){
-       adviceText = "Excellent performance! Consider reinvesting 30% of profit.";
-   }
-   else if(profit > 0){
-       adviceText = "Good job! Increase sales gradually.";
-   }
-   else if(profit === 0){
-       adviceText = "You are breaking even. Reduce small expenses.";
-   }
-   else{
-       adviceText = "You are at a loss. Cut unnecessary costs immediately.";
-   }
-
-   document.getElementById("advice").innerHTML = adviceText;
-   document.getElementById("tip").innerHTML = "💡 Daily Tip: " + getDailyTip();
+  const revenue = Number(document.getElementById("revenue").value);
+  const expense = Number(document.getElementById("expense").value);
+  if(isNaN(revenue)||isNaN(expense)){
+    document.getElementById("result").innerHTML="Enter valid numbers!";
+    document.getElementById("advice").innerHTML="";
+    document.getElementById("tip").innerHTML="";
+    return;
+  }
+  const profit = revenue - expense;
+  document.getElementById("result").innerHTML="Your Profit: ₦"+profit.toLocaleString();
+  let adviceText="";
+  if(profit>5000) adviceText="Excellent performance! Consider reinvesting 30% of profit.";
+  else if(profit>0) adviceText="Good job! Increase sales gradually.";
+  else if(profit===0) adviceText="You are breaking even. Reduce small expenses.";
+  else adviceText="You are at a loss. Cut unnecessary costs immediately.";
+  document.getElementById("advice").innerHTML=adviceText;
+  document.getElementById("tip").innerHTML="💡 Daily Tip: "+getDailyTip();
 }
 
-// 50-minute trial
-const trialDuration = 50*60*1000;
+// ---------------- Trial & Premium ----------------
+const trialDuration = 50*60*1000; // 50 minutes
+const premiumDuration = 30*24*60*60*1000; // 30 days
+const correctCode = "PG2026FEB";
 
-// Initialize trialStart only if not exists
-if(!localStorage.getItem("trialStart")){
-    localStorage.setItem("trialStart", Date.now());
+// Clear invalid storage if expired
+(function(){
+  const sub = JSON.parse(localStorage.getItem("subscription")||"{}");
+  if(sub.expiry && Date.now()>sub.expiry){
+    localStorage.removeItem("subscription");
+    localStorage.removeItem("trialStart");
+  }
+  if(!localStorage.getItem("trialStart")) localStorage.setItem("trialStart", Date.now());
+})();
+
+// Check premium
+function hasPremium(){
+  const sub = JSON.parse(localStorage.getItem("subscription")||"{}");
+  return sub.expiry && Date.now()<sub.expiry;
 }
 
-// For testing: ignore previous subscription
-function hasActiveSubscription(){
-    // Comment this line to test free trial without old data
-    return false;
-}
+// Show correct UI
+function showApp(){ document.getElementById("app").style.display="block"; document.getElementById("subscriptionBox").style.display="none"; document.getElementById("topTimer").innerText = hasPremium() ? "Premium User" : ""; }
+function showSubscriptionBox(){ document.getElementById("app").style.display="none"; document.getElementById("subscriptionBox").style.display="block"; document.getElementById("topTimer").innerText="Free Trial Expired – Unlock Premium"; }
 
-// Countdown
-function startCountdown(){
-    const trialStart = parseInt(localStorage.getItem("trialStart"));
-
-    const interval = setInterval(() => {
-        if(hasActiveSubscription()){
-            document.getElementById("app").style.display = "block";
-            document.getElementById("subscriptionBox").style.display = "none";
-            document.getElementById("trialText").innerText = "Premium Active";
-            document.getElementById("countdown").innerText = "";
-            clearInterval(interval);
-            return;
-        }
-
-        const now = Date.now();
-        const remaining = trialDuration - (now - trialStart);
-
-        if(remaining <= 0){
-            document.getElementById("app").style.display = "none";
-            document.getElementById("subscriptionBox").style.display = "block";
-            document.getElementById("trialText").innerText = "Free Trial Expired – Unlock Premium";
-            document.getElementById("countdown").innerText = "Time left: 0:00";
-            clearInterval(interval);
-        } else {
-            document.getElementById("app").style.display = "block";
-            document.getElementById("subscriptionBox").style.display = "none";
-            const minutes = Math.floor(remaining / (60*1000));
-            const seconds = Math.floor((remaining % (60*1000)) / 1000);
-            document.getElementById("countdown").innerText = `Time left: ${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
-        }
-    }, 1000);
-}
-
-// Unlock
-function unlockApp(){
-    const code = document.getElementById("codeInput").value.trim();
-    if(code === "PG2026FEB"){
-        const oneMonth = 30*24*60*60*1000;
-        localStorage.setItem("subscription", JSON.stringify({ expiry: Date.now() + oneMonth }));
-        alert("Access Granted for 1 Month!");
-        location.reload();
-    } else {
-        alert("Invalid Code");
+// Update UI every second
+function updateUI(){
+  if(hasPremium()){
+    showApp();
+    const sub = JSON.parse(localStorage.getItem("subscription"));
+    const diff = sub.expiry - Date.now();
+    if(diff>0){
+      const d=Math.floor(diff/(1000*60*60*24));
+      const h=Math.floor((diff%(1000*60*60*24))/(1000*60*60));
+      const m=Math.floor((diff%(1000*60*60))/(1000*60));
+      const s=Math.floor((diff%(1000*60))/1000);
+      document.getElementById("premiumStatus").innerText = `Premium expires in: ${d}d ${h}h ${m}m ${s}s`;
     }
+    document.getElementById("countdown").innerText="";
+    return;
+  }
+
+  const trialStart=parseInt(localStorage.getItem("trialStart"));
+  const remaining=trialDuration-(Date.now()-trialStart);
+  if(remaining>0){
+    showApp();
+    const min=Math.floor(remaining/(60*1000));
+    const sec=Math.floor((remaining%(60*1000))/1000);
+    document.getElementById("topTimer").innerText=`Free Trial - Time left: ${min}:${sec<10?'0':''}${sec}`;
+    document.getElementById("subscriptionBox").style.display="none";
+  } else showSubscriptionBox();
 }
 
-// Start countdown
-startCountdown();
-</script>
+// Unlock App
+function unlockApp(){
+  const code=document.getElementById("codeInput").value.trim();
+  if(code===correctCode){
+    localStorage.setItem("subscription", JSON.stringify({expiry:Date.now()+premiumDuration}));
+    alert("Premium Activated for 1 Month!");
+    updateUI();
+  } else alert("Invalid Code");
+}
 
+// Start
+setInterval(updateUI,1000);
+updateUI();
+</script>
 </body>
 </html>
