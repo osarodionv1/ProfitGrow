@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProfitGrow - Test Free Trial</title>
+<style>
+body{ font-family: Arial; text-align:center; background:#0f172a; color:white; padding:20px; }
+.container{ background:#1e293b; padding:20px; border-radius:10px; margin:20px auto; max-width:400px; }
+input{ padding:10px; width:90%; margin:10px 0; border-radius:5px; border:none; }
+button{ padding:10px 20px; border:none; border-radius:5px; background:#22c55e; color:white; cursor:pointer; margin:5px; }
+.advice{ color:yellow; font-weight:bold; margin-top:10px; }
+.tip{ color:#38bdf8; font-style:italic; margin-top:10px; }
+.lock{ color:red; font-weight:bold; margin-top:10px; }
+input.unlock{ width:80%; margin:5px 0; padding:8px; }
+#countdown{ font-weight:bold; color:#facc15; margin-bottom:10px; font-size:18px; }
+#subscriptionBox{ background:#991b1b; display:none; padding:20px; border-radius:10px; margin:20px auto; max-width:400px; }
+</style>
+</head>
+<body>
+
+<h2>ProfitGrow - Business Tracker</h2>
+<p id="trialText">Free Trial Active (50 minutes)</p>
+<p id="countdown"></p>
+
+<div class="container" id="app">
+  <input type="number" id="revenue" placeholder="Enter Revenue">
+  <input type="number" id="expense" placeholder="Enter Expense">
+  <button onclick="calculateProfit()">Calculate Profit</button>
+  <h3 id="result"></h3>
+  <p class="advice" id="advice"></p>
+  <p class="tip" id="tip"></p>
+</div>
+
+<div class="container" id="subscriptionBox">
+  <h3 class="lock">🔒 Subscription Required</h3>
+  <p>Pay ₦2,000 for 1 Month Access</p>
+  <p>Bank: OPay</p>
+  <p>Account Number: <b>9159076761</b></p>
+  <p>Account Name: <b>Osarodion Victor</b></p>
+  <p>After payment send proof to WhatsApp: <b>09159076761</b></p>
+  <p>Enter Access Code:</p>
+  <input type="text" id="codeInput" class="unlock" placeholder="Enter Code">
+  <button onclick="unlockApp()">Unlock</button>
+</div>
+
+<script>
+// Daily tips
+const tips = [
+  "Track every sale, even small ones.",
+  "Separate personal money from business money.",
+  "Reinvest at least 20% of your profit.",
+  "Reduce unnecessary expenses daily.",
+  "Offer good service to get repeat customers.",
+  "Keep proper daily records.",
+  "Review profit weekly.",
+  "Plan stock based on demand."
+];
+
+function getDailyTip(){
+  const index = Math.floor(Math.random() * tips.length);
+  return tips[index];
+}
+
+// Profit calculation
+function calculateProfit(){
+   let revenue = Number(document.getElementById("revenue").value);
+   let expense = Number(document.getElementById("expense").value);
+
+   if(isNaN(revenue) || isNaN(expense)){
+       document.getElementById("result").innerHTML = "Enter valid numbers!";
+       document.getElementById("advice").innerHTML = "";
+       document.getElementById("tip").innerHTML = "";
+       return;
+   }
+
+   let profit = revenue - expense;
+   let displayProfit = profit.toLocaleString();
+
+   document.getElementById("result").innerHTML = "Your Profit: ₦" + displayProfit;
+
+   let adviceText = "";
+   if(profit > 5000){
+       adviceText = "Excellent performance! Consider reinvesting 30% of profit.";
+   }
+   else if(profit > 0){
+       adviceText = "Good job! Increase sales gradually.";
+   }
+   else if(profit === 0){
+       adviceText = "You are breaking even. Reduce small expenses.";
+   }
+   else{
+       adviceText = "You are at a loss. Cut unnecessary costs immediately.";
+   }
+
+   document.getElementById("advice").innerHTML = adviceText;
+   document.getElementById("tip").innerHTML = "💡 Daily Tip: " + getDailyTip();
+}
+
+// 50-minute trial
+const trialDuration = 50*60*1000;
+
+// Initialize trialStart only if not exists
+if(!localStorage.getItem("trialStart")){
+    localStorage.setItem("trialStart", Date.now());
+}
+
+// For testing: ignore previous subscription
+function hasActiveSubscription(){
+    // Comment this line to test free trial without old data
+    return false;
+}
+
+// Countdown
+function startCountdown(){
+    const trialStart = parseInt(localStorage.getItem("trialStart"));
+
+    const interval = setInterval(() => {
+        if(hasActiveSubscription()){
+            document.getElementById("app").style.display = "block";
+            document.getElementById("subscriptionBox").style.display = "none";
+            document.getElementById("trialText").innerText = "Premium Active";
+            document.getElementById("countdown").innerText = "";
+            clearInterval(interval);
+            return;
+        }
+
+        const now = Date.now();
+        const remaining = trialDuration - (now - trialStart);
+
+        if(remaining <= 0){
+            document.getElementById("app").style.display = "none";
+            document.getElementById("subscriptionBox").style.display = "block";
+            document.getElementById("trialText").innerText = "Free Trial Expired – Unlock Premium";
+            document.getElementById("countdown").innerText = "Time left: 0:00";
+            clearInterval(interval);
+        } else {
+            document.getElementById("app").style.display = "block";
+            document.getElementById("subscriptionBox").style.display = "none";
+            const minutes = Math.floor(remaining / (60*1000));
+            const seconds = Math.floor((remaining % (60*1000)) / 1000);
+            document.getElementById("countdown").innerText = `Time left: ${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
+        }
+    }, 1000);
+}
+
+// Unlock
+function unlockApp(){
+    const code = document.getElementById("codeInput").value.trim();
+    if(code === "PG2026FEB"){
+        const oneMonth = 30*24*60*60*1000;
+        localStorage.setItem("subscription", JSON.stringify({ expiry: Date.now() + oneMonth }));
+        alert("Access Granted for 1 Month!");
+        location.reload();
+    } else {
+        alert("Invalid Code");
+    }
+}
+
+// Start countdown
+startCountdown();
+</script>
+
+</body>
+</html>
